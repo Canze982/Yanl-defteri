@@ -7,25 +7,31 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;background:#f3f4f8;color:#1f2330}
-header{background:#2b3a67;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:#2b3a67;color:#fff;padding:12px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header h1{font-size:20px;margin:0;flex:1}
-button{border:0;border-radius:10px;padding:10px 16px;font-size:15px;background:#2b3a67;color:#fff;cursor:pointer}
+button{border:0;border-radius:10px;padding:11px 16px;font-size:15px;background:#2b3a67;color:#fff;cursor:pointer}
 button.sec{background:#dfe3ee;color:#1f2330}
 button.red{background:#c0392b}
-main{padding:16px;max-width:1100px;margin:auto}
+button.on{outline:3px solid #f1c40f}
+main{padding:14px;max-width:1200px;margin:auto}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 select,input,textarea{padding:10px;border:1px solid #c9cedd;border-radius:10px;font-size:15px;background:#fff}
-textarea{width:100%;min-height:80px}
+textarea{width:100%;min-height:90px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .card{background:#fff;border-radius:14px;padding:10px;box-shadow:0 1px 4px #0002;cursor:pointer}
 .card img{width:100%;border-radius:8px;max-height:200px;object-fit:cover}
 .tag{display:inline-block;background:#e6eaf7;border-radius:20px;padding:3px 10px;font-size:12px;margin:4px 4px 0 0}
 .tag.r{background:#fde3e0}
-.modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;z-index:10}
+.crumb{margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.tile{background:#fff;border-radius:14px;padding:18px;box-shadow:0 1px 4px #0002;cursor:pointer;font-size:17px}
+.tile small{display:block;color:#777;margin-top:6px;font-size:13px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:12px;z-index:10}
 .modal.on{display:flex}
-.box{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:900px}
+.box{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:1100px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
-canvas{width:100%;border:1px solid #c9cedd;border-radius:10px;touch-action:none;background:#fafafa}
+#cvwrap{border:1px solid #c9cedd;border-radius:10px;overflow:hidden;background:#fafafa}
+canvas{display:block;width:100%;touch-action:none;background:#fafafa}
 .empty{text-align:center;color:#777;padding:40px}
 </style>
 </head>
@@ -33,20 +39,13 @@ canvas{width:100%;border:1px solid #c9cedd;border-radius:10px;touch-action:none;
 <header>
 <h1>📒 Yanlış Defterim</h1>
 <button onclick="openForm()">+ Yeni Soru</button>
-<button class="sec" onclick="openTopics()">Konular</button>
 <button class="sec" onclick="backup()">Yedekle</button>
 <button class="sec" onclick="document.getElementById('restore').click()">Geri Yükle</button>
 <input type="file" id="restore" accept=".json" hidden>
 </header>
 <main>
-<div class="bar">
-<select id="fDers" onchange="fillFilterTopics();render()"></select>
-<select id="fKonu" onchange="render()"></select>
-<select id="fNeden" onchange="render()"></select>
-<input id="fAra" placeholder="Ara..." oninput="render()">
-<span id="sayac" style="align-self:center;color:#555"></span>
-</div>
-<div id="list" class="grid"></div>
+<div class="crumb" id="crumb"></div>
+<div id="view"></div>
 </main>
 
 <div class="modal" id="mForm"><div class="box">
@@ -57,17 +56,17 @@ canvas{width:100%;border:1px solid #c9cedd;border-radius:10px;touch-action:none;
 <select id="neden"></select>
 </div>
 <div class="row">
-<button class="sec" onclick="document.getElementById('cam').click()">📷 Fotoğraf çek / seç</button>
+<button class="sec" onclick="document.getElementById('cam').click()">📷 Fotoğraf</button>
 <input type="file" id="cam" accept="image/*" hidden>
-<button class="sec" onclick="setTool('pen')">✏️ Kalem</button>
-<button class="sec" onclick="setTool('eraser')">🧽 Silgi</button>
+<button class="sec on" id="bPen" onclick="setTool('pen')">✏️ Kalem</button>
+<button class="sec" id="bEr" onclick="setTool('eraser')">🧽 Silgi</button>
 <input type="color" id="renk" value="#d00000">
 <input type="range" id="kalin" min="1" max="12" value="3">
 <button class="sec" onclick="undo()">↩ Geri al</button>
 </div>
-<canvas id="cv" width="1000" height="700"></canvas>
+<div id="cvwrap"><canvas id="cv"></canvas></div>
 <p>Niye yanlış yaptım, notum:</p>
-<textarea id="not" placeholder="Örn: Soruyu yanlış okudum, kökte 'değildir' vardı..."></textarea>
+<textarea id="not" placeholder="Örn: Soruyu yanlış okudum..."></textarea>
 <p>Doğru çözüm / hatırlanacak kural:</p>
 <textarea id="cozum"></textarea>
 <div class="row">
@@ -77,98 +76,156 @@ canvas{width:100%;border:1px solid #c9cedd;border-radius:10px;touch-action:none;
 </div>
 </div></div>
 
-<div class="modal" id="mTopics"><div class="box">
-<h2>Konular</h2>
-<div class="row">
-<select id="tDers" onchange="showTopics()"></select>
-<input id="tAd" placeholder="Yeni konu adı">
-<button onclick="addTopic()">Ekle</button>
-</div>
-<div id="tList"></div>
-<button class="sec" onclick="closeM('mTopics');refreshAll()">Kapat</button>
-</div></div>
-
 <script>
-const DERSLER=['Matematik','Geometri','Fizik','Kimya','Biyoloji','Türkçe','Sosyal'];
+const KONULAR={
+'TYT Matematik':['Temel Kavramlar','Sayı Basamakları','Bölme ve Bölünebilme','EBOB-EKOK','Rasyonel Sayılar','Basit Eşitsizlikler','Mutlak Değer','Üslü Sayılar','Köklü Sayılar','Çarpanlara Ayırma','Oran-Orantı','Denklem Çözme','Problemler','Kümeler','Fonksiyonlar','Permütasyon-Kombinasyon-Olasılık','Veri-İstatistik'],
+'TYT Geometri':['Doğruda ve Üçgende Açılar','Üçgenler','Çokgenler ve Dörtgenler','Çember ve Daire','Analitik Geometri','Katı Cisimler'],
+'TYT Fizik':['Fizik Bilimine Giriş','Madde ve Özellikleri','Hareket ve Kuvvet','İş-Güç-Enerji','Isı ve Sıcaklık','Basınç ve Kaldırma Kuvveti','Elektrostatik','Elektrik ve Manyetizma','Dalgalar','Optik'],
+'TYT Kimya':['Kimya Bilimi','Atom ve Periyodik Sistem','Kimyasal Türler Arası Etkileşimler','Maddenin Halleri','Doğa ve Kimya','Kimyanın Temel Kanunları','Kimyasal Hesaplamalar','Karışımlar','Asit-Baz-Tuz','Kimya Her Yerde'],
+'TYT Biyoloji':['Canlıların Ortak Özellikleri','Canlıların Temel Bileşenleri','Hücre ve Organeller','Madde Geçişleri','Canlıların Sınıflandırılması','Hücre Bölünmeleri','Kalıtım','Ekosistem Ekolojisi'],
+'TYT Türkçe':['Sözcükte Anlam','Cümlede Anlam','Paragraf','Ses Bilgisi','Yazım Kuralları','Noktalama İşaretleri','Sözcük Türleri','Cümle Bilgisi','Anlatım Bozukluğu'],
+'TYT Sosyal':['Tarih','Coğrafya','Felsefe','Din Kültürü'],
+'AYT Matematik':['Fonksiyonlar','Polinomlar','İkinci Dereceden Denklemler','Karmaşık Sayılar','Logaritma','Diziler','Trigonometri','Limit','Türev','İntegral','Çember ve Analitik Geometri','Permütasyon-Kombinasyon-Olasılık'],
+'AYT Fizik':['Vektörler','Bağıl Hareket','Newton Hareket Yasaları','Atışlar','İş-Güç-Enerji','İtme ve Momentum','Tork ve Denge','Elektrik Alan ve Potansiyel','Manyetizma','Elektromanyetik İndüksiyon','Alternatif Akım','Çembersel Hareket','Basit Harmonik Hareket','Kütle Çekim','Dalga Mekaniği','Atom Fiziğine Giriş','Modern Fizik'],
+'AYT Kimya':['Modern Atom Teorisi','Gazlar','Sıvı Çözeltiler','Tepkimelerde Enerji','Tepkimelerde Hız','Kimyasal Denge','Asit-Baz Dengesi','Çözünürlük Dengesi','Kimya ve Elektrik','Karbon Kimyasına Giriş','Organik Bileşikler','Enerji Kaynakları'],
+'AYT Biyoloji':['Sinir Sistemi','Endokrin Sistem','Duyu Organları','Destek ve Hareket Sistemi','Sindirim Sistemi','Dolaşım Sistemi','Solunum Sistemi','Boşaltım Sistemi','Üreme ve Gelişim','Genden Proteine','Canlılarda Enerji Dönüşümü','Bitki Biyolojisi','Komünite ve Popülasyon Ekolojisi']
+};
+const DERSLER=Object.keys(KONULAR);
 const NEDENLER=['Bilgi eksiği','Dikkatsizlik','Yanlış okuma','Süre yetmedi','İşlem hatası','Kavram yanılgısı'];
-let db,topics={},editing=null,tool='pen',strokes=[],bg=null,drawing=false,cur=null;
 const $=id=>document.getElementById(id);
+let db,editing=null,tool='pen',strokes=[],bg=null,drawing=false,cur=null,nav={ders:null,konu:null,neden:''};
+const CW=1400,CH=900,SPLIT=0.62;
 
-const req=indexedDB.open('yanlisdefteri',1);
-req.onupgradeneeded=e=>{const d=e.target.result;d.createObjectStore('sorular',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'})};
-req.onsuccess=e=>{db=e.target.result;loadTopics().then(()=>{initSelects();render()})};
+const req=indexedDB.open('yanlisdefteri',2);
+req.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains('sorular'))d.createObjectStore('sorular',{keyPath:'id'})};
+req.onsuccess=e=>{db=e.target.result;showHome()};
+function store(m='readonly'){return db.transaction('sorular',m).objectStore('sorular')}
+function all(){return new Promise(r=>{store().getAll().onsuccess=e=>r(e.target.result)})}
+function put(o){return new Promise(r=>{store('readwrite').put(o).onsuccess=()=>r()})}
+function rem(id){return new Promise(r=>{store('readwrite').delete(id).onsuccess=()=>r()})}
+function opts(sel,arr){sel.innerHTML=arr.map(x=>`<option>${x}</option>`).join('')}
 
-function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store)}
-function all(){return new Promise(r=>{tx('sorular').getAll().onsuccess=e=>r(e.target.result)})}
-function put(o){return new Promise(r=>{tx('sorular','readwrite').put(o).onsuccess=()=>r()})}
-function rem(id){return new Promise(r=>{tx('sorular','readwrite').delete(id).onsuccess=()=>r()})}
-function loadTopics(){return new Promise(r=>{tx('meta').get('konular').onsuccess=e=>{topics=e.target.result?e.target.result.v:{};DERSLER.forEach(d=>{if(!topics[d])topics[d]=[]});r()}})}
-function saveTopics(){return new Promise(r=>{tx('meta','readwrite').put({k:'konular',v:topics}).onsuccess=()=>r()})}
-
-function opts(sel,arr,first){sel.innerHTML=(first?`<option value="">${first}</option>`:'')+arr.map(x=>`<option>${x}</option>`).join('')}
-function initSelects(){
-opts($('fDers'),DERSLER,'Tüm dersler');opts($('fNeden'),NEDENLER,'Tüm nedenler');
-opts($('ders'),DERSLER);opts($('neden'),NEDENLER);opts($('tDers'),DERSLER);
-fillFilterTopics();fillFormTopics();showTopics();
+async function showHome(){
+nav={ders:null,konu:null,neden:''};
+const l=await all();
+$('crumb').innerHTML=`<b>Tüm Dersler</b> <span style="color:#777">${l.length} soru</span>`;
+$('view').innerHTML='<div class="tiles">'+DERSLER.map(d=>{const n=l.filter(x=>x.ders===d).length;return `<div class="tile" onclick="showDers('${d}')">${d}<small>${n} soru</small></div>`}).join('')+'</div>';
 }
-function fillFilterTopics(){const d=$('fDers').value;opts($('fKonu'),d?topics[d]:[].concat(...Object.values(topics)),'Tüm konular')}
-function fillFormTopics(sel){const d=$('ders').value;opts($('konu'),topics[d]||[]);if(sel)$('konu').value=sel}
-function refreshAll(){fillFilterTopics();fillFormTopics();render()}
-
-function openTopics(){showTopics();$('mTopics').classList.add('on')}
-function showTopics(){const d=$('tDers').value;$('tList').innerHTML=(topics[d]||[]).map((k,i)=>`<div class="row"><span style="flex:1">${k}</span><button class="red" onclick="delTopic(${i})">Sil</button></div>`).join('')||'<p class="empty">Bu derse henüz konu eklemedin.</p>'}
-async function addTopic(){const d=$('tDers').value,a=$('tAd').value.trim();if(!a)return;if(!topics[d].includes(a))topics[d].push(a);$('tAd').value='';await saveTopics();showTopics()}
-async function delTopic(i){const d=$('tDers').value;topics[d].splice(i,1);await saveTopics();showTopics()}
-
-async function render(){
-let l=await all();
-const d=$('fDers').value,k=$('fKonu').value,n=$('fNeden').value,q=$('fAra').value.toLowerCase();
-l=l.filter(x=>(!d||x.ders===d)&&(!k||x.konu===k)&&(!n||x.neden===n)&&(!q||(x.not+x.cozum+x.konu).toLowerCase().includes(q)));
+async function showDers(d){
+nav.ders=d;nav.konu=null;
+const l=(await all()).filter(x=>x.ders===d);
+$('crumb').innerHTML=`<button class="sec" onclick="showHome()">← Tüm Dersler</button><b>${d}</b>`;
+$('view').innerHTML='<div class="tiles"><div class="tile" onclick="showList(\'\')">Tüm konular<small>'+l.length+' soru</small></div>'+KONULAR[d].map(k=>{const n=l.filter(x=>x.konu===k).length;return `<div class="tile" onclick="showList('${k.replace(/'/g,"\\'")}')">${k}<small>${n} soru</small></div>`}).join('')+'</div>';
+}
+async function showList(k){
+nav.konu=k;
+let l=(await all()).filter(x=>x.ders===nav.ders&&(!k||x.konu===k));
+if(nav.neden)l=l.filter(x=>x.neden===nav.neden);
 l.sort((a,b)=>b.tarih-a.tarih);
-$('sayac').textContent=l.length+' soru';
-$('list').innerHTML=l.length?l.map(x=>`<div class="card" onclick="openForm('${x.id}')"><img src="${x.img||''}"><div><span class="tag">${x.ders}</span><span class="tag">${x.konu||'-'}</span><span class="tag r">${x.neden}</span></div><small>${(x.not||'').slice(0,80)}</small></div>`).join(''):'<div class="empty">Henüz soru yok. Yeni Soru ile başla.</div>';
+$('crumb').innerHTML=`<button class="sec" onclick="showDers('${nav.ders}')">← ${nav.ders}</button><b>${k||'Tüm konular'}</b><select id="nf" onchange="nav.neden=this.value;showList(nav.konu)"><option value="">Tüm nedenler</option>${NEDENLER.map(n=>`<option ${n===nav.neden?'selected':''}>${n}</option>`).join('')}</select><span style="color:#555">${l.length} soru</span>`;
+$('view').innerHTML=l.length?'<div class="grid">'+l.map(x=>`<div class="card" onclick="openForm('${x.id}')"><img src="${x.img||''}"><div><span class="tag">${x.konu||'-'}</span><span class="tag r">${x.neden}</span></div><small>${(x.not||'').slice(0,80)}</small></div>`).join('')+'</div>':'<div class="empty">Bu bölümde henüz soru yok.</div>';
 }
+function refreshView(){if(nav.konu!==null&&nav.ders)showList(nav.konu);else if(nav.ders)showDers(nav.ders);else showHome()}
 
 function closeM(id){$(id).classList.remove('on')}
+function fillFormTopics(sel){opts($('konu'),KONULAR[$('ders').value]||[]);if(sel)$('konu').value=sel}
+const cv=$('cv'),ctx=cv.getContext('2d');
+cv.width=CW;cv.height=CH;
+
 async function openForm(id){
-editing=null;strokes=[];bg=null;$('not').value='';$('cozum').value='';$('delBtn').style.display='none';$('formTitle').textContent='Yeni Soru';
-if(id){const x=(await all()).find(a=>a.id===id);if(x){editing=x;$('ders').value=x.ders;fillFormTopics(x.konu);$('neden').value=x.neden;$('not').value=x.not;$('cozum').value=x.cozum;$('delBtn').style.display='';$('formTitle').textContent='Soruyu Düzenle';strokes=x.strokes||[];if(x.base){bg=await loadImg(x.base)}}}
-else fillFormTopics();
+editing=null;strokes=[];bg=null;
+opts($('ders'),DERSLER);opts($('neden'),NEDENLER);
+$('not').value='';$('cozum').value='';$('delBtn').style.display='none';$('formTitle').textContent='Yeni Soru';
+if(id){
+const x=(await all()).find(a=>a.id===id);
+if(x){editing=x;$('ders').value=x.ders;fillFormTopics(x.konu);$('neden').value=x.neden;$('not').value=x.not||'';$('cozum').value=x.cozum||'';$('delBtn').style.display='';$('formTitle').textContent='Soruyu Düzenle';strokes=x.strokes||[];if(x.base){bg=await loadImg(x.base);bg._src=x.base}}
+}else{
+if(nav.ders)$('ders').value=nav.ders;
+fillFormTopics(nav.konu||undefined);
+}
+setTool('pen');
 $('mForm').classList.add('on');redraw();
 }
 function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src})}
-$('cam').onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});bg=await loadImg(url);bg._src=url;strokes=[];redraw()};
 
-const cv=$('cv'),ctx=cv.getContext('2d');
-function setTool(t){tool=t}
+$('cam').onchange=async e=>{
+const f=e.target.files[0];if(!f)return;
+const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+const im=await loadImg(url);
+const c=document.createElement('canvas');const s=Math.min(1,1600/Math.max(im.width,im.height));
+c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+const small=c.toDataURL('image/jpeg',0.85);
+bg=await loadImg(small);bg._src=small;strokes=[];redraw();
+};
+
+function setTool(t){tool=t;$('bPen').classList.toggle('on',t==='pen');$('bEr').classList.toggle('on',t==='eraser')}
+
 function redraw(){
-ctx.fillStyle='#fafafa';ctx.fillRect(0,0,cv.width,cv.height);
-if(bg){const s=Math.min(cv.width/bg.width,cv.height/bg.height);ctx.drawImage(bg,0,0,bg.width*s,bg.height*s)}
-strokes.forEach(s=>{ctx.beginPath();ctx.strokeStyle=s.c;ctx.lineWidth=s.w;ctx.lineCap='round';ctx.lineJoin='round';s.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()});
+ctx.fillStyle='#fafafa';ctx.fillRect(0,0,CW,CH);
+const sw=CW*SPLIT;
+if(bg){const s=Math.min(sw/bg.width,CH/bg.height);ctx.drawImage(bg,0,0,bg.width*s,bg.height*s)}
+ctx.strokeStyle='#9aa3c0';ctx.lineWidth=2;ctx.setLineDash([10,8]);
+ctx.beginPath();ctx.moveTo(sw,0);ctx.lineTo(sw,CH);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle='#9aa3c0';ctx.font='22px system-ui';ctx.fillText('Yan not alanı',sw+16,34);
+strokes.forEach(drawStroke);
 }
-function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
-cv.onpointerdown=e=>{drawing=true;cv.setPointerCapture(e.pointerId);cur={c:tool==='eraser'?'#fafafa':$('renk').value,w:tool==='eraser'?24:+$('kalin').value,p:[pos(e)]};strokes.push(cur)};
-cv.onpointermove=e=>{if(!drawing)return;cur.p.push(pos(e));redraw()};
-cv.onpointerup=()=>{drawing=false};
+function drawStroke(s){
+ctx.save();
+ctx.globalCompositeOperation=s.e?'destination-out':'source-over';
+ctx.beginPath();ctx.strokeStyle=s.c;ctx.lineWidth=s.w;ctx.lineCap='round';ctx.lineJoin='round';
+s.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+if(s.p.length===1)ctx.lineTo(s.p[0][0]+0.1,s.p[0][1]);
+ctx.stroke();ctx.restore();
+}
+
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height]}
+function isDown(e){return e.pointerType==='pen'?e.pressure>0:true}
+cv.addEventListener('pointerdown',e=>{
+if(e.pointerType==='pen'&&e.pressure===0&&e.buttons===0)return;
+e.preventDefault();drawing=true;cv.setPointerCapture(e.pointerId);
+cur={c:$('renk').value,w:+$('kalin').value*(tool==='eraser'?5:1),e:tool==='eraser',p:[pos(e)]};
+strokes.push(cur);
+});
+cv.addEventListener('pointermove',e=>{
+if(!drawing)return;
+if(e.pointerType==='pen'&&e.pressure===0){return}
+e.preventDefault();
+const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+evs.forEach(ev=>cur.p.push(pos(ev)));
+redraw();
+});
+function endDraw(){drawing=false;cur=null}
+cv.addEventListener('pointerup',endDraw);
+cv.addEventListener('pointercancel',endDraw);
+cv.addEventListener('pointerleave',()=>{if(drawing)endDraw()});
+cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 function undo(){strokes.pop();redraw()}
 
 async function save(){
 const o=editing||{id:'q'+Date.now(),tarih:Date.now()};
-o.ders=$('ders').value;o.konu=$('konu').value;o.neden=$('neden').value;o.not=$('not').value;o.cozum=$('cozum').value;
-if(bg&&bg._src)o.base=bg._src;else if(!bg)o.base=null;
-o.strokes=strokes;o.img=cv.toDataURL('image/jpeg',0.8);
-await put(o);closeM('mForm');render();
+o.ders=$('ders').value;o.konu=$('konu').value;o.neden=$('neden').value;
+o.not=$('not').value;o.cozum=$('cozum').value;
+o.base=bg&&bg._src?bg._src:null;
+o.strokes=strokes;
+o.img=cv.toDataURL('image/jpeg',0.7);
+await put(o);closeM('mForm');refreshView();
 }
-async function del(){if(editing&&confirm('Bu soru silinsin mi?')){await rem(editing.id);closeM('mForm');render()}}
+async function del(){
+if(editing&&confirm('Bu soru silinsin mi?')){await rem(editing.id);closeM('mForm');refreshView()}
+}
 
 async function backup(){
-const data={konular:topics,sorular:await all()};
-const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='yanlis-defteri-yedek.json';a.click();
+const data={surum:2,sorular:await all()};
+const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+a.download='yanlis-defteri-yedek.json';a.click();
 }
 $('restore').onchange=async e=>{
-const f=e.target.files[0];if(!f)return;const d=JSON.parse(await f.text());
-topics=d.konular||topics;await saveTopics();for(const s of d.sorular||[])await put(s);
-await loadTopics();initSelects();render();
+const f=e.target.files[0];if(!f)return;
+const d=JSON.parse(await f.text());
+for(const s of d.sorular||[])await put(s);
+showHome();
 };
 </script>
 </body>
